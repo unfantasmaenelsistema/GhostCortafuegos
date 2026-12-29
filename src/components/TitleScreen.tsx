@@ -1,221 +1,131 @@
 import React from 'react';
-import { BookOpen, Play, RotateCcw, SlidersHorizontal } from 'lucide-react';
-import { UnoCard } from './UnoCard';
-import { Card } from '../game/types';
+import { Play, RotateCcw } from 'lucide-react';
+import { LEVELS, TARGETS } from '../game/data';
+import type { GameConfig, Level } from '../game/types';
+import { TeamBadge } from './icons';
 
-interface TitleScreenProps {
-  hasSave: boolean;
-  onQuickStart: () => void;
-  onContinue: () => void;
-  onOpenSetup: () => void;
-  onOpenRules: () => void;
+/** La portada guarda siempre cuatro puestos; solo juegan los primeros `count` */
+export interface Setup extends GameConfig {
+  count: number;
 }
 
-const SHOWCASE_CARDS: Array<{ card: Card; rotate: number; tx: number; ty: number }> = [
-  { card: { id: 'sc-red', color: 'red', value: 'skip' }, rotate: -18, tx: -102, ty: 18 },
-  { card: { id: 'sc-blue', color: 'blue', value: 'reverse' }, rotate: -7, tx: -36, ty: 2 },
-  { card: { id: 'sc-wild4', color: 'wild', value: 'wild4' }, rotate: 4, tx: 30, ty: 0 },
-  { card: { id: 'sc-green', color: 'green', value: 'draw2' }, rotate: 16, tx: 96, ty: 16 },
-];
+export const DEFAULT_SETUP: Setup = {
+  count: 3,
+  level: 'senior',
+  target: 30,
+  quiz: true,
+  fast: false,
+  players: [
+    { name: 'Tu equipo', cpu: false },
+    { name: 'Nexo', cpu: true },
+    { name: 'Faro', cpu: true },
+    { name: 'Vértice', cpu: true },
+  ],
+};
 
-export const TitleScreen: React.FC<TitleScreenProps> = ({
-  hasSave,
-  onQuickStart,
-  onContinue,
-  onOpenSetup,
-  onOpenRules,
-}) => {
+interface TitleScreenProps {
+  setup: Setup;
+  saved: string | null;
+  onChange: (s: Setup) => void;
+  onStart: () => void;
+  onContinue: () => void;
+}
+
+const box = (on: boolean) => `rounded-lg border cursor-pointer flex items-center justify-center gap-2 py-2.5 text-sm ${on ? 'bg-cyan-950/60 border-cyan-400' : 'bg-[#0a1424] border-slate-700 hover:border-slate-500'}`;
+
+function Choice<T extends string | number>({ legend, name, value, options, onPick }: { legend: string; name: string; value: T; options: { value: T; label: string }[]; onPick: (v: T) => void }) {
   return (
-    <div className="relative h-full w-full cyber-table-surface flex flex-col items-center justify-center overflow-hidden px-4 py-8">
-      {/* Dynamic subtle ambient halo behind centerpiece */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[560px] h-[560px] rounded-full"
-        style={{
-          background:
-            'radial-gradient(circle, rgba(220,38,38,0.16) 0%, rgba(37,99,235,0.14) 40%, transparent 72%)',
-        }}
-      />
-
-      {/* Faint rotating tactical orbit ring */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[440px] h-[440px] sm:w-[540px] sm:h-[540px] opacity-25"
-      >
-        <svg viewBox="0 0 300 300" className="w-full h-full direction-orbit-cw">
-          <circle
-            cx="150"
-            cy="150"
-            r="138"
-            fill="none"
-            stroke="#94a3b8"
-            strokeWidth="1"
-            strokeDasharray="10 14"
-          />
-          <circle
-            cx="150"
-            cy="150"
-            r="116"
-            fill="none"
-            stroke="#475569"
-            strokeWidth="0.75"
-          />
-        </svg>
+    <fieldset>
+      <legend className="text-sm font-semibold mb-2">{legend}</legend>
+      <div className="grid grid-cols-3 gap-2">
+        {options.map((o) => (
+          <label key={o.value} className={box(value === o.value)}>
+            <input type="radio" name={name} checked={value === o.value} onChange={() => onPick(o.value)} className="accent-cyan-400" />
+            {o.label}
+          </label>
+        ))}
       </div>
+    </fieldset>
+  );
+}
 
-      {/* Main stacked focal centerpiece */}
-      <main className="relative z-10 flex flex-col items-center text-center max-w-2xl w-full">
-        {/* Bespoke inline SVG Title Lockup */}
-        <svg
-          viewBox="0 0 560 156"
-          className="w-full max-w-[440px] sm:max-w-[520px] h-auto drop-shadow-[0_12px_28px_rgba(0,0,0,0.65)]"
-          role="img"
-          aria-label="FIREWALL UNO"
-        >
-          <defs>
-            <linearGradient id="fw-shield" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#ef4444" />
-              <stop offset="52%" stopColor="#dc2626" />
-              <stop offset="100%" stopColor="#991b1b" />
-            </linearGradient>
-          </defs>
-          {/* Classic tilted UNO oval plate behind letters */}
-          <ellipse
-            cx="280"
-            cy="80"
-            rx="212"
-            ry="60"
-            fill="url(#fw-shield)"
-            stroke="#f8fafc"
-            strokeWidth="6"
-            transform="rotate(-5 280 80)"
-          />
-          <ellipse
-            cx="280"
-            cy="80"
-            rx="198"
-            ry="50"
-            fill="none"
-            stroke="rgba(255,255,255,0.22)"
-            strokeWidth="2"
-            transform="rotate(-5 280 80)"
-          />
-          {/* Top wordmark */}
-          <text
-            x="280"
-            y="67"
-            textAnchor="middle"
-            fontFamily="Barlow Condensed, sans-serif"
-            fontWeight="800"
-            fontStyle="italic"
-            fontSize="44"
-            letterSpacing="4"
-            fill="#f8fafc"
-            stroke="#0f172a"
-            strokeWidth="5"
-            paintOrder="stroke fill"
-            transform="rotate(-5 280 80)"
-          >
-            FIREWALL
-          </text>
-          {/* Main UNO emblem */}
-          <text
-            x="282"
-            y="122"
-            textAnchor="middle"
-            fontFamily="Barlow Condensed, sans-serif"
-            fontWeight="800"
-            fontStyle="italic"
-            fontSize="74"
-            letterSpacing="2"
-            fill="#facc15"
-            stroke="#0f172a"
-            strokeWidth="8"
-            paintOrder="stroke fill"
-            transform="rotate(-5 280 80)"
-          >
-            UNO
-          </text>
-        </svg>
+export const TitleScreen: React.FC<TitleScreenProps> = ({ setup, saved, onChange, onStart, onContinue }) => {
+  const set = (patch: Partial<Setup>) => onChange({ ...setup, ...patch });
+  const setPlayer = (i: number, patch: Partial<Setup['players'][number]>) => set({ players: setup.players.map((p, j) => (j === i ? { ...p, ...patch } : p)) });
 
-        {/* Subtle 4-protocol legend */}
-        <p className="mt-2 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs font-mono text-slate-400">
-          <span className="text-red-400 font-semibold">HTTP</span>
-          <span aria-hidden="true">·</span>
-          <span className="text-blue-400 font-semibold">TCP</span>
-          <span aria-hidden="true">·</span>
-          <span className="text-emerald-400 font-semibold">SSH</span>
-          <span aria-hidden="true">·</span>
-          <span className="text-amber-300 font-semibold">DNS</span>
-          <span aria-hidden="true">·</span>
-          <span className="text-slate-300">108 cartas oficiales</span>
-        </p>
+  return (
+    <div className="min-h-screen flex flex-col">
+      <main className="w-full max-w-3xl mx-auto px-4 py-6 flex-1">
+        <header className="flex items-center gap-4">
+          <img src="./logo.png" alt="Logo de Un Fantasma en el Sistema" className="w-16 h-16 sm:w-20 sm:h-20 shrink-0" />
+          <div className="min-w-0">
+            <h1 className="font-display text-[2rem] sm:text-6xl [overflow-wrap:anywhere] font-bold leading-none">GhostCortafuegos</h1>
+            <p className="text-slate-200 mt-1.5">Coloca tus servicios, migra lo que va en claro y para los ataques antes de quedarte sin defensas.</p>
+          </div>
+        </header>
 
-        {/* Hero fanned card centerpiece */}
-        <div
-          className="relative h-[168px] sm:h-[205px] w-full flex items-center justify-center my-6 sm:my-8"
-          aria-hidden="true"
-        >
-          {SHOWCASE_CARDS.map(({ card, rotate, tx, ty }, idx) => (
-            <div
-              key={card.id}
-              className="absolute transition-transform duration-300 ease-out hover:-translate-y-4"
-              style={{
-                transform: `translate(${tx}px, ${ty}px) rotate(${rotate}deg)`,
-                zIndex: idx + 1,
-              }}
-            >
-              <UnoCard card={card} size="md" />
-            </div>
-          ))}
-        </div>
-
-        {/* Primary CTA cluster */}
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          {hasSave && (
-            <button
-              type="button"
-              onClick={onContinue}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 font-bold text-sm sm:text-base shadow-[0_8px_24px_rgba(250,204,21,0.3)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <RotateCcw className="w-4 h-4" />
-              Continuar partida
+        {saved && (
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-cyan-950/50 border border-cyan-500/50 px-4 py-3">
+            <p className="text-sm">{saved}</p>
+            <button type="button" onClick={onContinue} className="px-5 py-2.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-sm font-bold inline-flex items-center gap-2">
+              <RotateCcw className="w-4 h-4" /> Continuar partida
             </button>
-          )}
+          </div>
+        )}
 
-          <button
-            type="button"
-            data-start="true"
-            onClick={onQuickStart}
-            className="inline-flex items-center gap-2 px-7 py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm sm:text-base shadow-[0_8px_24px_rgba(220,38,38,0.42)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <Play className="w-4 h-4 fill-current" />
-            {hasSave ? 'Partida rápida' : 'Jugar ahora'}
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenSetup}
-            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/80 text-slate-100 font-semibold text-sm sm:text-base transition-colors cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <SlidersHorizontal className="w-4 h-4" />
-            Configurar mesa
-          </button>
+        <div className="mt-6 space-y-6">
+          <div className="grid sm:grid-cols-2 gap-5">
+            <Choice legend="Equipos" name="count" value={setup.count} options={[2, 3, 4].map((n) => ({ value: n, label: String(n) }))} onPick={(count) => set({ count })} />
+            <Choice legend="Duración" name="target" value={setup.target} options={TARGETS.map((t) => ({ value: t.value, label: t.label }))} onPick={(target) => set({ target })} />
+          </div>
+          <div className="grid sm:grid-cols-2 gap-3">
+            {setup.players.slice(0, setup.count).map((p, i) => (
+              <div key={i} data-testid="seat" className="rounded-lg border border-slate-700 bg-[#0a1424] p-3 flex items-center gap-2">
+                <TeamBadge p={i} size={28} />
+                <input value={p.name} maxLength={16} aria-label={`Nombre ${i + 1}`} onChange={(e) => setPlayer(i, { name: e.target.value })} className="flex-1 min-w-0 rounded-md border border-slate-600 bg-slate-900 px-2.5 py-1.5 text-sm" />
+                {i > 0 && (
+                  <label className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
+                    <input type="checkbox" checked={p.cpu} aria-label={`CPU ${i + 1}`} onChange={(e) => setPlayer(i, { cpu: e.target.checked })} className="w-4 h-4 accent-cyan-400" /> CPU
+                  </label>
+                )}
+              </div>
+            ))}
+          </div>
+          <Choice legend="Nivel de la CPU" name="level" value={setup.level} options={(Object.keys(LEVELS) as Level[]).map((l) => ({ value: l, label: LEVELS[l] }))} onPick={(level) => set({ level })} />
+          <div className="grid sm:grid-cols-2 gap-3 text-sm">
+            <label className="flex items-start gap-2.5 cursor-pointer">
+              <input type="checkbox" checked={setup.quiz} onChange={(e) => set({ quiz: e.target.checked })} className="w-4 h-4 mt-0.5 accent-cyan-400" />
+              <span>
+                <strong className="block">Preguntas de repaso</strong>
+                Cuando te atacan. Acertar reduce el daño a la mitad.
+              </span>
+            </label>
+            <label className="flex items-start gap-2.5 cursor-pointer">
+              <input type="checkbox" checked={setup.fast} onChange={(e) => set({ fast: e.target.checked })} className="w-4 h-4 mt-0.5 accent-cyan-400" />
+              <span>
+                <strong className="block">CPU rápida</strong>
+                Sus turnos duran la mitad.
+              </span>
+            </label>
+          </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onOpenRules}
-          className="mt-5 inline-flex items-center gap-1.5 text-sm text-slate-400 hover:text-slate-100 underline-offset-4 hover:underline transition-colors cursor-pointer whitespace-nowrap"
-        >
-          <BookOpen className="w-4 h-4" />
-          Reglas y puntuación oficial
-        </button>
+        <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
+          {saved && <p className="text-sm text-amber-300 mr-auto">Al empezar se borrará la partida guardada.</p>}
+          <button type="button" onClick={onStart} className={`px-7 py-3 rounded-lg font-bold inline-flex items-center gap-2 ${saved ? 'bg-slate-800 hover:bg-slate-700 border border-slate-600' : 'bg-cyan-400 hover:bg-cyan-300 text-slate-950'}`}>
+            <Play className="w-4 h-4" /> Nueva partida
+          </button>
+        </div>
       </main>
-
-      {/* Bottom borderless control hint */}
-      <footer className="absolute bottom-4 inset-x-0 text-center text-xs text-slate-500 pointer-events-none px-4">
-        Enter / Espacio Jugar · U ¡UNO! · M Silenciar · Esc Pausa
+      <footer className="text-center text-sm text-slate-300 pb-5 px-4">
+        Proyecto de{' '}
+        <a className="underline hover:text-white" href="https://www.unfantasmaenelsistema.com/" target="_blank" rel="noopener">
+          Un Fantasma en el Sistema
+        </a>
+        {' · '}
+        <a className="underline hover:text-white" href="https://github.com/unfantasmaenelsistema/GhostCortafuegos" target="_blank" rel="noopener">
+          Código abierto
+        </a>
       </footer>
     </div>
   );
